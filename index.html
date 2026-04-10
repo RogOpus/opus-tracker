@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Opus Project Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#0A1628;color:#E2E8F0;height:100vh;overflow:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2D3748;border-radius:3px}
+input,textarea,select,button{font-family:inherit}
+select option{background:#1E293B;color:#E2E8F0}
+.app{display:flex;height:100vh;overflow:hidden}
+/* Sidebar */
+.sidebar{width:230px;background:#060D1A;border-right:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.05)}
+.sidebar-brand{font-size:9.5px;font-weight:700;letter-spacing:.16em;color:#3B82F6;text-transform:uppercase;margin-bottom:2px}
+.sidebar-title{font-size:14px;font-weight:600;color:#F1F5F9}
+.sidebar-list{flex:1;overflow-y:auto;padding:10px 8px}
+.sidebar-footer{padding:10px 8px;border-top:1px solid rgba(255,255,255,.05)}
+.proj-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:background .12s}
+.proj-item:hover{background:rgba(255,255,255,.04)}
+.proj-item.active{background:rgba(59,130,246,.12)}
+.proj-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.proj-name{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#94A3B8}
+.proj-item.active .proj-name{color:#E2E8F0;font-weight:600}
+.proj-count{font-size:11px;color:#475569;background:rgba(255,255,255,.04);padding:1px 6px;border-radius:8px}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:13px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:11px;flex-shrink:0;flex-wrap:wrap;background:#0A1628}
+.proj-heading{font-size:15px;font-weight:600;color:#F1F5F9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj-desc{font-size:11.5px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* View toggle */
+.view-toggle{display:flex;background:rgba(255,255,255,.05);border-radius:7px;padding:3px;gap:2px}
+.view-btn{padding:5px 11px;border-radius:5px;border:none;background:transparent;color:#64748B;font-size:12.5px;cursor:pointer;transition:all .12s}
+.view-btn.active{background:#1E293B;color:#E2E8F0;font-weight:600}
+/* Buttons */
+.btn-primary{padding:8px 16px;background:#3B82F6;border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.btn-ghost{padding:8px 16px;background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#94A3B8;font-size:13px;cursor:pointer}
+.btn-danger{padding:8px 14px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:7px;color:#F87171;font-size:13px;cursor:pointer}
+.btn-new-proj{width:100%;padding:9px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.22);border-radius:8px;color:#3B82F6;font-size:13px;font-weight:500;cursor:pointer}
+.btn-icon{padding:7px 10px;background:transparent;border:1px solid rgba(255,255,255,.07);border-radius:7px;color:#475569;cursor:pointer;font-size:12px}
+.btn-small{font-size:11.5px;padding:4px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:#94A3B8;cursor:pointer}
+.btn-col-add{background:none;border:none;color:#475569;font-size:22px;cursor:pointer;line-height:1;padding:0 3px}
+/* Board */
+.board{flex:1;overflow-x:auto;overflow-y:hidden;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
+.col{flex-shrink:0;width:260px;display:flex;flex-direction:column;max-height:100%}
+.col-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.col-title-wrap{display:flex;align-items:center;gap:7px}
+.col-dot{width:7px;height:7px;border-radius:50%}
+.col-label{font-size:11px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.07em}
+.col-count{font-size:10.5px;color:#475569;background:rgba(255,255,255,.05);padding:1px 6px;border-radius:8px}
+.col-tasks{overflow-y:auto;flex:1;padding-right:2px}
+.empty-col{border:1px dashed rgba(255,255,255,.07);border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:#334155;font-size:12px}
+/* Task Card */
+.task-card{background:#1A2740;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:12px 14px;cursor:pointer;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);transition:border-color .15s}
+.task-card:hover{border-color:rgba(59,130,246,.5)}
+.task-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:7px}
+.task-title{font-size:13px;font-weight:500;color:#E2E8F0;line-height:1.4;flex:1}
+.task-desc{font-size:11.5px;color:#64748B;margin:0 0 8px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.task-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meta-tag{font-size:11px;color:#94A3B8}
+.meta-tag.overdue{color:#EF4444}
+.meta-tag.notified{color:#10B981}
+/* Badges */
+.pri-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:.05em;white-space:nowrap}
+.st-pill{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.05);white-space:nowrap}
+/* List */
+.list-wrap{flex:1;overflow-y:auto;padding:16px 20px}
+.list-table{width:100%;border-collapse:collapse}
+.list-th{text-align:left;padding:8px 12px;font-size:10.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid rgba(255,255,255,.06)}
+.list-td{padding:11px 12px}
+.list-row{cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s}
+.list-row:hover{background:rgba(59,130,246,.05)}
+.empty-state{text-align:center;padding:70px 0;color:#334155}
+/* Filter */
+.filter-select{padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:7px;color:#94A3B8;font-size:12px;cursor:pointer;outline:none}
+/* Modal overlay */
+.overlay{position:fixed;inset:0;background:rgba(2,8,23,.87);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.modal{background:#1E293B;border:1px solid rgba(255,255,255,.1);border-radius:14px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;padding:26px 28px}
+.modal-sm{max-width:420px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.modal-title{font-size:16px;font-weight:600;color:#F1F5F9}
+.modal-close{background:none;border:none;color:#475569;font-size:22px;cursor:pointer;line-height:1}
+.form-grid{display:grid;gap:15px}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-lbl{display:block;font-size:10.5px;font-weight:700;color:#64748B;letter-spacing:.08em;margin-bottom:5px;text-transform:uppercase}
+.form-inp{width:100%;background:#060D1A;border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:9px 12px;color:#E2E8F0;font-size:13px;outline:none;font-family:inherit}
+.form-inp:focus{border-color:rgba(59,130,246,.4)}
+textarea.form-inp{min-height:75px;resize:vertical}
+/* Assignee box */
+.assignee-box{background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.18);border-radius:9px;padding:14px}
+.assignee-label{font-size:11px;font-weight:700;color:#3B82F6;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.email-check-row{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer}
+/* Attachments */
+.att-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.att-btns{display:flex;gap:7px}
+.link-form{background:rgba(0,0,0,.3);border-radius:8px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
+.att-list{display:grid;gap:6px}
+.att-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(0,0,0,.3);border-radius:7px;border:1px solid rgba(255,255,255,.06)}
+.att-icon{font-size:16px}
+.att-info{flex:1;min-width:0}
+.att-name{margin:0;font-size:12.5px;color:#CBD5E1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-url{font-size:11px;color:#3B82F6;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.att-size{font-size:11px;color:#475569}
+.att-remove{background:none;border:none;color:#475569;cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
+.empty-att{font-size:12px;color:#334155;font-style:italic}
+/* Modal footer */
+.modal-footer{display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid rgba(255,255,255,.06)}
+.modal-actions{display:flex;gap:10px}
+/* Colour picker */
+.colour-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:2px}
+.colour-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:border .12s}
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;padding:12px 18px;border-radius:9px;color:#F1F5F9;font-size:13px;font-weight:500;z-index:400;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+/* No project */
+.no-proj{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#334155}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+
+<script>
+/* ─── Config ─────────────────────────────────────── */
+const PRI={
+  low:   {label:'Low',   col:'#64748B',bg:'rgba(100,116,139,.15)'},
+  medium:{label:'Medium',col:'#F59E0B',bg:'rgba(245,158,11,.15)'},
+  high:  {label:'High',  col:'#F97316',bg:'rgba(249,115,22,.15)'},
+  urgent:{label:'Urgent',col:'#EF4444',bg:'rgba(239,68,68,.15)'},
+};
+const STA={
+  'to-do':      {label:'To Do',      col:'#94A3B8'},
+  'in-progress':{label:'In Progress',col:'#3B82F6'},
+  'review':     {label:'Review',     col:'#F59E0B'},
+  'done':       {label:'Done',       col:'#10B981'},
+};
+const PROJ_COLS=['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#14B8A6','#F97316'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmtDate=d=>{if(!d)return'—';const[y,m,dy]=d.split('-');const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${dy} ${mn[+m-1]} ${y}`;};
+const isOverdue=t=>t.dueDate&&t.status!=='done'&&new Date(t.dueDate+'T23:59:59')<new Date();
+
+/* ─── Storage ─────────────────────────────────────── */
+let DB={projects:[],tasks:[]};
+function saveDB(){try{localStorage.setItem('opus_pt',JSON.stringify(DB));}catch(e){}}
+function loadDB(){try{const d=localStorage.getItem('opus_pt');if(d)DB=JSON.parse(d);}catch(e){}}
+loadDB();
+
+/* ─── Gmail via Anthropic API ─────────────────────── */
+async function sendAssignEmail(task,project){
+  const atts=task.attachments&&task.attachments.length
+    ?'\nAttachments:\n'+task.attachments.map(a=>a.type==='link'?'• '+a.name+': '+a.url:'• '+a.name+' (file)').join('\n'):'';
+  const body='Hi '+(task.assigneeName||'there')+',\n\n'
+    +'You have been assigned a new task in the project: '+project.name+'.\n\n'
+    +'Task: '+task.title+'\n'
+    +'Priority: '+(PRI[task.priority]?PRI[task.priority].label:task.priority)+'\n'
+    +'Due Date: '+fmtDate(task.dueDate)+'\n'
+    +'Status: '+(STA[task.status]?STA[task.status].label:task.status)
+    +(task.description?'\n\nDescription:\n'+task.description:'')+atts
+    +'\n\nPlease log in to the Project Tracker to view full details.\n\nKind regards,\nProject Tracker';
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:1000,
+      mcp_servers:[{type:'url',url:'https://gmail.mcp.claude.com/mcp',name:'gmail'}],
+      messages:[{role:'user',content:'Send an email to '+task.assigneeEmail+' with subject "Task Assigned: '+task.title+'" and this body:\n\n'+body}]
+    })
+  });
+  if(!resp.ok)throw new Error('API '+resp.status);
+  return resp.json();
+}
+
+/* ─── State & Render ─────────────────────────────── */
+let state={
+  selId:DB.projects.length?DB.projects[0].id:null,
+  view:'board',
+  filter:'all',
+  taskModal:null,   // null | 'new' | task-object
+  projModal:false,
+  initSt:'to-do',
+  toast:null,
+  toastTimer:null,
+  linkForm:{show:false,name:'',url:''},
+  saving:false,
+};
+
+function setState(patch){Object.assign(state,patch);render();}
+
+function showToast(msg,type){
+  if(state.toastTimer)clearTimeout(state.toastTimer);
+  const timer=setTimeout(()=>setState({toast:null,toastTimer:null}),5000);
+  setState({toast:{msg,type:type||'ok'},toastTimer:timer});
+}
+
+/* ─── Domain helpers ─────────────────────────────── */
+function addProject(data){
+  const p=Object.assign({id:uid(),createdAt:new Date().toISOString()},data);
+  DB.projects.push(p);saveDB();
+  setState({selId:p.id,projModal:false});
+  showToast('"'+p.name+'" created');
+}
+function delProject(id){
+  if(!confirm('Delete this project and all its tasks?'))return;
+  DB.projects=DB.projects.filter(p=>p.id!==id);
+  DB.tasks=DB.tasks.filter(t=>t.projectId!==id);
+  saveDB();
+  setState({selId:DB.projects.length?DB.projects[0].id:null});
+  showToast('Project deleted','info');
+}
+async function saveTask(data,doEmail){
+  const isNew=!data.id;
+  const task=isNew?Object.assign({id:uid(),createdAt:new Date().toISOString(),emailSent:false,attachments:[]},data):data;
+  if(isNew){DB.tasks.push(task);}else{const i=DB.tasks.findIndex(t=>t.id===task.id);if(i>=0)DB.tasks[i]=task;}
+  saveDB();
+  setState({taskModal:null,saving:false});
+  showToast(isNew?'Task created':'Task updated');
+  if(doEmail&&task.assigneeEmail){
+    const proj=DB.projects.find(p=>p.id===task.projectId);
+    showToast('📧 Sending email…','info');
+    try{
+      await sendAssignEmail(task,proj);
+      const i=DB.tasks.findIndex(t=>t.id===task.id);
+      if(i>=0){DB.tasks[i].emailSent=true;saveDB();}
+      render();
+      showToast('✅ Email sent to '+task.assigneeEmail);
+    }catch(e){showToast('⚠ Email failed — check your Gmail connection','err');}
+  }
+}
+function delTask(id){
+  DB.tasks=DB.tasks.filter(t=>t.id!==id);saveDB();
+  setState({taskModal:null});
+  showToast('Task deleted','info');
+}
+
+/* ─── Render helpers ─────────────────────────────── */
+function el(tag,attrs,...children){
+  const node=document.createElement(tag);
+  if(attrs)Object.entries(attrs).forEach(([k,v])=>{
+    if(k==='style'&&typeof v==='object'){Object.assign(node.style,v);}
+    else if(k==='class'){node.className=v;}
+    else if(k.startsWith('on')&&typeof v==='function'){node.addEventListener(k.slice(2).toLowerCase(),v);}
+    else if(k==='href'){node.href=v;node.target='_blank';node.rel='noreferrer';}
+    else if(k==='for'){node.htmlFor=v;}
+    else if(k==='checked'){node.checked=v;}
+    else if(k==='disabled'){if(v)node.disabled=true;}
+    else if(k==='type'){node.type=v;}
+    else if(k==='value'&&(tag==='input'||tag==='select'||tag==='textarea')){node.value=v||'';}
+    else if(k==='rows'){node.rows=v;}
+    else{try{node.setAttribute(k,v);}catch(e){}}
+  });
+  children.flat(Infinity).forEach(c=>{if(c==null||c===false)return;node.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+  return node;
+}
+const div=(...a)=>el('div',...a);
+const span=(...a)=>el('span',...a);
+const p=(...a)=>el('p',...a);
+const btn=(...a)=>el('button',...a);
+const inp=(...a)=>el('input',...a);
+const sel=(...a)=>el('select',...a);
+const opt=(...a)=>el('option',...a);
+const ta=(...a)=>el('textarea',...a);
+const lbl=(...a)=>el('label',...a);
+const a=(...a)=>el('a',...a);
+const h2=(...a)=>el('h2',...a);
+const h1=(...a)=>el('h1',...a);
+
+function priBadge(p){
+  const c=PRI[p]||PRI.low;
+  return span({'class':'pri-badge',style:{background:c.bg,color:c.col}},c.label.toUpperCase());
+}
+function stPill(s){
+  const c=STA[s]||STA['to-do'];
+  return span({'class':'st-pill',style:{color:c.col,borderColor:c.col+'35'}},c.label);
+}
+function formLbl(text){return el('label',{'class':'form-lbl'},text);}
+function formInp(attrs){return inp(Object.assign({'class':'form-inp'},attrs));}
+function formSel(value,options,onChange){
+  const s=sel({'class':'form-inp',onchange:onChange});
+  options.forEach(([v,t])=>{const o=opt({value:v},t);if(v===value)o.selected=true;s.appendChild(o);});
+  return s;
+}
+
+/* ─── Build task card ────────────────────────────── */
+function buildTaskCard(task){
+  const card=div({'class':'task-card',onclick:()=>openTaskModal(task)});
+  const top=div({'class':'task-card-top'});
+  top.append(span({'class':'task-title'},task.title),priBadge(task.priority));
+  card.append(top);
+  if(task.description){card.append(p({'class':'task-desc'},task.description));}
+  const meta=div({'class':'task-meta'});
+  if(task.assigneeName)meta.append(span({'class':'meta-tag'},'👤 '+task.assigneeName));
+  if(task.dueDate)meta.append(span({'class':'meta-tag'+(isOverdue(task)?' overdue':'')},'📅 '+fmtDate(task.dueDate)+(isOverdue(task)?' ⚠':'')));
+  if(task.attachments&&task.attachments.length)meta.append(span({'class':'meta-tag'},'📎 '+task.attachments.length));
+  if(task.emailSent)meta.append(span({'class':'meta-tag notified'},'✉ Notified'));
+  card.append(meta);
+  return card;
+}
+
+/* ─── Task Modal ─────────────────────────────────── */
+function openTaskModal(task){setState({taskModal:task||'new',linkForm:{show:false,name:'',url:''}});}
+
+function buildTaskModal(){
+  const isNew=state.taskModal==='new';
+  const orig=isNew?null:state.taskModal;
+  const f={
+    projectId:state.selId,title:'',description:'',assigneeName:'',assigneeEmail:'',
+    dueDate:'',priority:'medium',status:state.initSt||'to-do',attachments:[],emailSent:false,
+    ...(orig||{})
+  };
+  let doEmail=isNew;
+  let atts=[...(f.attachments||[])];
+
+  function refreshAtts(){
+    attList.innerHTML='';
+    if(!atts.length){attList.append(p({'class':'empty-att'},'No attachments yet — use the buttons above to add a link or file reference.'));return;}
+    atts.forEach(att=>{
+      const row=div({'class':'att-item'});
+      row.append(
+        span({'class':'att-icon'},att.type==='link'?'🔗':'📄'),
+        div({'class':'att-info'},
+          p({'class':'att-name'},att.name),
+          att.type==='link'?a({href:att.url,'class':'att-url',onclick:e=>e.stopPropagation()},att.url):null,
+          att.type==='file'?span({'class':'att-size'},att.size?Math.round(att.size/1024)+' KB':'file reference'):null
+        ).append(),
+        btn({'class':'att-remove',onclick:()=>{atts=atts.filter(x=>x.id!==att.id);refreshAtts();};},'✕')
+      );
+      const info=div({'class':'att-info'});
+      info.append(p({'class':'att-name'},att.name));
+      if(att.type==='link')info.append(a({href:att.url,'class':'att-url',onclick:e=>e.stopPropagation()},att.url));
+      if(att.type==='file')info.append(span({'class':'att-size'},att.size?Math.round(att.size/1024)+' KB':'file reference'));
+      row.innerHTML='';
+      row.append(span({'class':'att-icon'},att.type==='link'?'🔗':'📄'),info,btn({'class':'att-remove',onclick:()=>{atts=atts.filter(x=>x.id!==att.id);refreshAtts();}},'✕'));
+      attList.append(row);
+    });
+  }
+
+  // Fields
+  const titleInp=formInp({placeholder:'What needs to be done?',value:f.title});
+  const descTa=ta({'class':'form-inp',rows:3,placeholder:'Add more detail…'},f.description||'');
+  const priSel=formSel(f.priority,Object.entries(PRI).map(([k,v])=>[k,v.label]),()=>{});
+  const stSel=formSel(f.status,Object.entries(STA).map(([k,v])=>[k,v.label]),()=>{});
+  const dateInp=formInp({type:'date',value:f.dueDate});
+  const nameInp=formInp({placeholder:'Full name',value:f.assigneeName});
+  const emailInp=formInp({type:'email',placeholder:'email@example.com',value:f.assigneeEmail});
+
+  // Email checkbox
+  const emailChkWrap=div({style:{display:'none'}});
+  const emailChk=inp({type:'checkbox',style:{accentColor:'#3B82F6',width:'14px',height:'14px'}});
+  emailChk.checked=doEmail;
+  emailChk.addEventListener('change',()=>{doEmail=emailChk.checked;});
+  emailChkWrap.append(lbl({'class':'email-check-row'},emailChk,span({style:{fontSize:'12.5px',color:'#94A3B8'}},isNew?'Send assignment notification email on create':'Re-send assignment notification email')));
+
+  function refreshEmailChk(){
+    emailChkWrap.style.display=emailInp.value.trim()?'block':'none';
+  }
+  emailInp.addEventListener('input',refreshEmailChk);
+  if(f.assigneeEmail)emailChkWrap.style.display='block';
+
+  // Attachments
+  const attList=div({'class':'att-list'});
+  refreshAtts();
+
+  const linkNameInp=formInp({placeholder:'Label (e.g. Project Brief)'});
+  const linkUrlInp=formInp({placeholder:'https://…'});
+  const linkFormEl=div({'class':'link-form',style:{display:'none'}});
+  linkFormEl.append(
+    linkNameInp,linkUrlInp,
+    div({style:{display:'flex',gap:'8px'}},
+      btn({style:{flex:'1',padding:'7px',background:'#3B82F6',border:'none',borderRadius:'6px',color:'#fff',fontSize:'12.5px',fontWeight:'600',cursor:'pointer'},onclick:()=>{
+        if(!linkUrlInp.value.trim())return;
+        atts.push({id:uid(),type:'link',name:linkNameInp.value.trim()||linkUrlInp.value,url:linkUrlInp.value.trim(),addedAt:new Date().toISOString()});
+        linkNameInp.value='';linkUrlInp.value='';linkFormEl.style.display='none';refreshAtts();
+      }},'Add Link'),
+      btn({style:{padding:'7px 14px',background:'transparent',border:'1px solid rgba(255,255,255,.1)',borderRadius:'6px',color:'#64748B',cursor:'pointer',fontSize:'12.5px'},onclick:()=>{linkFormEl.style.display='none';}},'Cancel')
+    )
+  );
+  const fileInp=inp({type:'file',style:{display:'none'}});
+  fileInp.addEventListener('change',()=>{
+    const file=fileInp.files&&fileInp.files[0];if(!file)return;
+    atts.push({id:uid(),type:'file',name:file.name,size:file.size,addedAt:new Date().toISOString()});
+    fileInp.value='';refreshAtts();
+  });
+
+  // Save
+  const saveBtn=btn({style:{padding:'8px 20px',background:'#3B82F6',border:'none',borderRadius:'7px',color:'#fff',fontSize:'13px',fontWeight:'600',cursor:'pointer'},onclick:async()=>{
+    const title=titleInp.value.trim();
+    if(!title)return;
+    saveBtn.textContent='Saving…';saveBtn.disabled=true;
+    const taskData={
+      id:orig?orig.id:undefined,
+      projectId:f.projectId,
+      title,
+      description:descTa.value,
+      assigneeName:nameInp.value,
+      assigneeEmail:emailInp.value,
+      dueDate:dateInp.value,
+      priority:priSel.value,
+      status:stSel.value,
+      attachments:atts,
+      emailSent:f.emailSent||false,
+      createdAt:f.createdAt,
+    };
+    if(!orig)delete taskData.id;
+    await saveTask(taskData,doEmail&&!!emailInp.value.trim());
+  }},isNew?'Create Task':'Save Changes');
+
+  const modal=div({'class':'modal'},
+    div({'class':'modal-header'},
+      h2({'class':'modal-title'},isNew?'New Task':'Edit Task'),
+      btn({'class':'modal-close',onclick:()=>setState({taskModal:null})},'✕')
+    ),
+    div({'class':'form-grid'},
+      div(null,formLbl('Task Title *'),titleInp),
+      div(null,formLbl('Description'),descTa),
+      div({'class':'form-row2'},
+        div(null,formLbl('Priority'),priSel),
+        div(null,formLbl('Status'),stSel)
+      ),
+      div(null,formLbl('Due Date'),dateInp),
+      div({'class':'assignee-box'},
+        p({'class':'assignee-label'},'Assignee'),
+        div({'class':'form-row2'},
+          div(null,formLbl('Name'),nameInp),
+          div(null,formLbl('Email Address'),emailInp)
+        ),
+        emailChkWrap
+      ),
+      div(null,
+        div({'class':'att-header'},
+          formLbl('Attachments'),
+          div({'class':'att-btns'},
+            btn({'class':'btn-small',onclick:()=>{linkFormEl.style.display=linkFormEl.style.display==='none'?'grid':'none';}},'+ Link'),
+            btn({'class':'btn-small',onclick:()=>fileInp.click()},'+ File'),
+            fileInp
+          )
+        ),
+        linkFormEl,
+        attList
+      ),
+      div({'class':'modal-footer'},
+        div(null,!isNew?btn({'class':'btn-danger',onclick:()=>{if(confirm('Delete this task?'))delTask(orig.id);};},'Delete Task'):null),
+        div({'class':'modal-actions'},
+          btn({'class':'btn-ghost',onclick:()=>setState({taskModal:null})},'Cancel'),
+          saveBtn
+        )
+      )
+    )
+  );
+
+  const overlay=div({'class':'overlay',onclick:e=>{if(e.target===overlay)setState({taskModal:null});}},modal);
+  return overlay;
+}
+
+/* ─── Project Modal ──────────────────────────────── */
+function buildProjModal(){
+  let chosenCol=PROJ_COLS[0];
+  const nameInp=formInp({placeholder:'Enter project name…'});
+  const descTa=ta({'class':'form-inp',rows:3,placeholder:'Brief project overview'},'');
+  const swatches=div({'class':'colour-row'});
+  function refreshSwatches(){
+    swatches.innerHTML='';
+    PROJ_COLS.forEach(c=>{
+      const sw=btn({'class':'colour-swatch',style:{background:c,border:c===chosenCol?'3px solid #fff':'3px solid transparent'},onclick:()=>{chosenCol=c;refreshSwatches();}});
+      swatches.append(sw);
+    });
+  }
+  refreshSwatches();
+  const saveBtn=btn({style:{padding:'8px 20px',background:'#3B82F6',border:'none',borderRadius:'7px',color:'#fff',fontSize:'13px',fontWeight:'600',cursor:'pointer'},onclick:()=>{
+    const name=nameInp.value.trim();if(!name)return;
+    addProject({name,description:descTa.value,colour:chosenCol});
+  }},'Create Project');
+  const modal=div({'class':'modal modal-sm'},
+    div({'class':'modal-header'},
+      h2({'class':'modal-title'},'New Project'),
+      btn({'class':'modal-close',onclick:()=>setState({projModal:false})},'✕')
+    ),
+    div({'class':'form-grid'},
+      div(null,formLbl('Project Name *'),nameInp),
+      div(null,formLbl('Description'),descTa),
+      div(null,formLbl('Colour'),swatches),
+      div({style:{display:'flex',justifyContent:'flex-end',gap:'10px',paddingTop:'4px'}},
+        btn({'class':'btn-ghost',onclick:()=>setState({projModal:false})},'Cancel'),
+        saveBtn
+      )
+    )
+  );
+  const overlay=div({'class':'overlay',onclick:e=>{if(e.target===overlay)setState({projModal:false});}},modal);
+  return overlay;
+}
+
+/* ─── Main render ────────────────────────────────── */
+function render(){
+  const root=document.getElementById('app');
+  root.innerHTML='';
+
+  const proj=DB.projects.find(p=>p.id===state.selId)||null;
+  const pTasks=proj?DB.tasks.filter(t=>t.projectId===proj.id):[];
+  const visTasks=state.filter==='all'?pTasks:pTasks.filter(t=>t.status===state.filter);
+  const colTasks=s=>pTasks.filter(t=>t.status===s&&(state.filter==='all'||state.filter===s));
+
+  /* ── Sidebar ── */
+  const sidebar=div({'class':'sidebar'});
+  const sbHeader=div({'class':'sidebar-header'});
+  sbHeader.append(p({'class':'sidebar-brand'},'Opus'),p({'class':'sidebar-title'},'Project Tracker'));
+  const sbList=div({'class':'sidebar-list'});
+  if(!DB.projects.length){sbList.append(p({style:{fontSize:'12px',color:'#334155',padding:'12px 8px',fontStyle:'italic'}},'No projects yet'));}
+  DB.projects.forEach(proj2=>{
+    const tc=DB.tasks.filter(t=>t.projectId===proj2.id).length;
+    const item=div({'class':'proj-item'+(state.selId===proj2.id?' active':''),onclick:()=>setState({selId:proj2.id,filter:'all'})});
+    item.append(div({'class':'proj-dot',style:{background:proj2.colour}}),span({'class':'proj-name'},proj2.name),span({'class':'proj-count'},tc));
+    sbList.append(item);
+  });
+  const sbFooter=div({'class':'sidebar-footer'});
+  sbFooter.append(btn({'class':'btn-new-proj',onclick:()=>setState({projModal:true})},'+ New Project'));
+  sidebar.append(sbHeader,sbList,sbFooter);
+
+  /* ── Main ── */
+  const main=div({'class':'main'});
+
+  if(!proj){
+    const noproj=div({'class':'no-proj'});
+    noproj.append(span({style:{fontSize:'48px'}},'📁'),p({style:{fontSize:'15px',fontWeight:'500',color:'#475569'}},'No projects yet'),btn({'class':'btn-primary',onclick:()=>setState({projModal:true})},'Create your first project'));
+    main.append(noproj);
+  }else{
+    /* Topbar */
+    const tb=div({'class':'topbar'});
+    const dot=div({style:{width:'10px',height:'10px',borderRadius:'50%',background:proj.colour,flexShrink:'0'}});
+    const projInfo=div({style:{flex:'1',minWidth:'0'}});
+    projInfo.append(h1({'class':'proj-heading'},proj.name));
+    if(proj.description)projInfo.append(p({'class':'proj-desc'},proj.description));
+
+    const vtog=div({'class':'view-toggle'});
+    [['board','⊞ Board'],['list','☰ List']].forEach(([v,label])=>{
+      vtog.append(btn({'class':'view-btn'+(state.view===v?' active':''),onclick:()=>setState({view:v})},label));
+    });
+
+    const fltSel=sel({'class':'filter-select',onchange:e=>setState({filter:e.target.value})});
+    [['all','All Statuses'],...Object.entries(STA).map(([k,v])=>[k,v.label])].forEach(([v,t])=>{
+      const o=opt({value:v},t);if(v===state.filter)o.selected=true;fltSel.append(o);
+    });
+
+    tb.append(dot,projInfo,vtog,fltSel,
+      btn({'class':'btn-primary',onclick:()=>setState({initSt:'to-do',taskModal:'new'})},'+ Add Task'),
+      btn({'class':'btn-icon',title:'Delete project',onclick:()=>delProject(proj.id)},'🗑')
+    );
+    main.append(tb);
+
+    if(state.view==='board'){
+      const board=div({'class':'board'});
+      Object.entries(STA).forEach(([s,sc])=>{
+        const items=colTasks(s);
+        const col=div({'class':'col'});
+        const colH=div({'class':'col-header'});
+        const colTW=div({'class':'col-title-wrap'});
+        colTW.append(div({'class':'col-dot',style:{background:sc.col}}),span({'class':'col-label'},sc.label),span({'class':'col-count'},items.length));
+        colH.append(colTW,btn({'class':'btn-col-add',title:'Add '+sc.label+' task',onclick:()=>setState({initSt:s,taskModal:'new'})},'+'));
+        const colTasksEl=div({'class':'col-tasks'});
+        if(!items.length){
+          const empty=div({'class':'empty-col',onclick:()=>setState({initSt:s,taskModal:'new'})},'+ Add task');
+          colTasksEl.append(empty);
+        }else{items.forEach(t=>colTasksEl.append(buildTaskCard(t)));}
+        col.append(colH,colTasksEl);
+        board.append(col);
+      });
+      main.append(board);
+    }else{
+      const listWrap=div({'class':'list-wrap'});
+      if(!visTasks.length){
+        const em=div({'class':'empty-state'});
+        em.append(p({style:{fontSize:'36px',marginBottom:'10px'}},'📋'),p({style:{fontSize:'14px',fontWeight:'500',color:'#475569'}},'No tasks yet'),p({style:{fontSize:'12px',marginTop:'4px'}},'Click "+ Add Task" to get started'));
+        listWrap.append(em);
+      }else{
+        const table=document.createElement('table');table.className='list-table';
+        const thead=document.createElement('thead');
+        const tr=document.createElement('tr');
+        ['Task','Status','Priority','Assignee','Due Date','Attachments'].forEach(h=>{
+          const th=document.createElement('th');th.className='list-th';th.textContent=h;tr.append(th);
+        });
+        thead.append(tr);
+        const tbody=document.createElement('tbody');
+        visTasks.forEach(task=>{
+          const row=document.createElement('tr');row.className='list-row';row.onclick=()=>openTaskModal(task);
+          const overdue=isOverdue(task);
+          const tdTask=document.createElement('td');tdTask.className='list-td';
+          const titleEl=document.createElement('span');titleEl.style.fontSize='13px';titleEl.style.color='#E2E8F0';titleEl.style.fontWeight='500';titleEl.textContent=task.title;
+          tdTask.append(titleEl);
+          if(task.emailSent){const nt=document.createElement('span');nt.style.cssText='margin-left:8px;font-size:10px;color:#10B981;';nt.textContent='✉';tdTask.append(nt);}
+          if(task.description){const desc=document.createElement('p');desc.style.cssText='margin:2px 0 0;font-size:11.5px;color:#64748B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;';desc.textContent=task.description;tdTask.append(desc);}
+          const tdSt=document.createElement('td');tdSt.className='list-td';tdSt.append(stPill(task.status));
+          const tdPri=document.createElement('td');tdPri.className='list-td';tdPri.append(priBadge(task.priority));
+          const tdAss=document.createElement('td');tdAss.className='list-td';tdAss.style.cssText='font-size:12.5px;color:#94A3B8;';tdAss.textContent=task.assigneeName||'—';
+          const tdDue=document.createElement('td');tdDue.className='list-td';tdDue.style.cssText='font-size:12px;white-space:nowrap;color:'+(overdue?'#EF4444':'#94A3B8')+';';tdDue.textContent=fmtDate(task.dueDate);
+          const tdAtt=document.createElement('td');tdAtt.className='list-td';tdAtt.style.cssText='font-size:12px;color:#94A3B8;text-align:center;';tdAtt.textContent=task.attachments?task.attachments.length:0;
+          row.append(tdTask,tdSt,tdPri,tdAss,tdDue,tdAtt);
+          tbody.append(row);
+        });
+        table.append(thead,tbody);listWrap.append(table);
+      }
+      main.append(listWrap);
+    }
+  }
+
+  root.append(sidebar,main);
+
+  /* Modals */
+  if(state.taskModal)root.append(buildTaskModal());
+  if(state.projModal)root.append(buildProjModal());
+
+  /* Toast */
+  if(state.toast){
+    const tc=state.toast.type==='err'?{bg:'#450a0a',br:'rgba(239,68,68,.35)'}:state.toast.type==='info'?{bg:'#0c1a2e',br:'rgba(59,130,246,.35)'}:{bg:'#052e16',br:'rgba(16,185,129,.35)'};
+    const toast=div({'class':'toast',style:{background:tc.bg,border:'1px solid '+tc.br}},state.toast.msg);
+    root.append(toast);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
